@@ -12,7 +12,10 @@ const H = { Accept: 'application/json', 'Content-Type': 'application/json' };
 async function go(r, method = 'GET', body) {
   const res = await api.asUser().requestJira(r, { method, headers: H, ...(body ? { body: JSON.stringify(body) } : {}) });
   if (!res.ok) throw Object.assign(new Error(`Jira ${res.status}`), { status: res.status });
-  return res.status === 204 ? null : res.json();
+  if (res.status === 204) return null;
+  if (!res.text) return res.json();
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
 }
 
 let fieldIds; // ponytail: module cache per warm container; custom field ids differ per site but not per user
@@ -118,6 +121,15 @@ export async function moveToSprint(sprintId, keys) {
   }
 }
 
+// display names for account ids (unknown ids map to null)
+export async function getUserNames(ids) {
+  const out = {};
+  await Promise.all(ids.map(async (id) => {
+    try { out[id] = (await go(route`/rest/api/3/user?accountId=${id}`)).displayName || null; } catch { out[id] = null; }
+  }));
+  return out;
+}
+
 export async function isAdmin() {
   try {
     const r = await go(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
@@ -175,5 +187,6 @@ export async function createSampleIssues(projectKey) {
       if (sp.values?.[0]) { await moveToSprint(sp.values[0].id, keys.slice(0, 8)); sprint = sp.values[0].name; break; }
     }
   } catch { /* kanban or no scope */ }
-  return { keys, linked, sprint };
+  const dependents = keys.filter((_, i) => LINKS.some(([, b]) => b === i));
+  return { keys, dependents, linked, sprint };
 }

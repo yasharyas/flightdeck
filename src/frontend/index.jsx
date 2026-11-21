@@ -101,7 +101,7 @@ function changeLines(c = {}) {
   return l;
 }
 
-function PlanDetail({ planId, guardrails, isAdmin, onBack, onChanged }) {
+function PlanDetail({ planId, guardrails, isAdmin, names, onBack, onChanged }) {
   const [plan, setPlan] = useState(null);
   const [err, setErr] = useState(null);
   const [note, setNote] = useState(null);
@@ -167,7 +167,7 @@ function PlanDetail({ planId, guardrails, isAdmin, onBack, onChanged }) {
         <StatusLozenge status={status} />
         <RiskLozenge score={risk.score} threshold={threshold} />
       </Inline>
-      <Text>{`By ${plan.createdBy} via ${plan.client} on ${when(plan.createdAt)}`}</Text>
+      <Text>{`By ${names[plan.createdBy] || 'Unknown user'} via ${plan.client} on ${when(plan.createdAt)}`}</Text>
       <Text>{changeLines(plan.change).join('. ') || 'No change summary.'}</Text>
 
       <Section title={`Risk score ${risk.score} of 100`}>
@@ -234,7 +234,7 @@ function PlanDetail({ planId, guardrails, isAdmin, onBack, onChanged }) {
   );
 }
 
-function Samples({ onSample, onCreate, busy }) {
+function Samples({ onSample, onCreate, busy, note }) {
   const [project, setProject] = useState('');
   const key = project.trim().toUpperCase();
   return (
@@ -246,6 +246,7 @@ function Samples({ onSample, onCreate, busy }) {
           <Label labelFor="s-proj">Project key (leave empty to use the first project you can create issues in)</Label>
           <Textfield id="s-proj" value={project} onChange={(e) => setProject(e.target.value)} />
         </Stack>
+        {note ? <SectionMessage appearance="success"><Text>{note}</Text></SectionMessage> : null}
         <Inline space="space.150">
           <Button appearance="primary" isLoading={busy === 'sample'} onClick={() => onCreate(key)}>Create sample issues</Button>
           <Button isLoading={busy === 'preflight'} onClick={() => onSample(key)}>Run sample preflight</Button>
@@ -255,8 +256,8 @@ function Samples({ onSample, onCreate, busy }) {
   );
 }
 
-function Journal({ plans, threshold, onOpen, onSample, onCreate, busy }) {
-  const samples = <Samples onSample={onSample} onCreate={onCreate} busy={busy} />;
+function Journal({ plans, names, threshold, onOpen, onSample, onCreate, busy, note }) {
+  const samples = <Samples onSample={onSample} onCreate={onCreate} busy={busy} note={note} />;
   if (!plans.length) {
     return (
       <Stack space="space.200">
@@ -278,7 +279,7 @@ function Journal({ plans, threshold, onOpen, onSample, onCreate, busy }) {
         key: p.id,
         cells: [
           { key: 't', content: when(p.createdAt) },
-          { key: 'w', content: p.createdBy },
+          { key: 'w', content: names[p.createdBy] || 'Unknown user' },
           { key: 'c', content: p.client },
           { key: 'n', content: String(p.issueCount ?? p.keys?.length ?? 0) },
           { key: 'r', content: <RiskLozenge score={p.risk ?? p.impact?.risk?.score} threshold={threshold} /> },
@@ -333,10 +334,14 @@ function App() {
   const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [names, setNames] = useState({});
 
   const refresh = useCallback(async () => {
     const [j, g] = await Promise.all([call('getJournal'), call('getGuardrails')]);
-    if (j.ok) setPlans(j.plans || j.journal || []); else { setPlans([]); setErr(j.error); }
+    const list = j.ok ? (j.plans || j.journal || []) : [];
+    setPlans(list); if (!j.ok) setErr(j.error);
+    const ids = [...new Set(list.map((p) => p.createdBy).filter(Boolean))];
+    if (ids.length) { const n = await call('getNames', { accountIds: ids }); if (n.ok) setNames(n.names || {}); }
     if (g.ok) { setG(g.guardrails || g); if (typeof g.isAdmin === 'boolean') setAdmin(g.isAdmin); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -358,15 +363,15 @@ function App() {
         <Text>A dry run, a flight recorder and an undo button for AI agents that write to Jira.</Text>
       </Stack>
       <Err error={err} onDismiss={() => setErr(null)} />
-      {note ? <SectionMessage appearance="success"><Text>{note}</Text></SectionMessage> : null}
+      {note && openId ? <SectionMessage appearance="success"><Text>{note}</Text></SectionMessage> : null}
       {plans === null ? <Busy /> : openId ? (
-        <PlanDetail planId={openId} guardrails={guardrails} isAdmin={isAdmin} onBack={() => setOpenId(null)} onChanged={refresh} />
+        <PlanDetail planId={openId} guardrails={guardrails} isAdmin={isAdmin} names={names} onBack={() => { setOpenId(null); setNote(null); }} onChanged={refresh} />
       ) : (
         <Tabs id="main-tabs">
           <TabList><Tab>Journal</Tab><Tab>Guardrails</Tab></TabList>
           <TabPanel>
             <Box paddingBlock="space.200">
-              <Journal plans={plans} threshold={guardrails?.riskThreshold} busy={busy} onOpen={setOpenId}
+              <Journal plans={plans} names={names} note={note} threshold={guardrails?.riskThreshold} busy={busy} onOpen={setOpenId}
                 onCreate={(k) => sample('createSample', 'sample', k)} onSample={(k) => sample('runSamplePreflight', 'preflight', k)} />
             </Box>
           </TabPanel>

@@ -72,7 +72,7 @@ export function summarise(plan, g) {
   let s = parts.join('; ') + '.';
   if (plan.keys.length > g.maxIssues) s += ` Blocked: over the ${g.maxIssues} issue limit.`;
   else if (plan.status === 'blocked') s += ` Blocked: risk is above ${g.riskThreshold}, a Jira admin must approve it in the Flightdeck page.`;
-  else s += ' Ask the user to confirm before commit_plan.';
+  else if (plan.client !== 'ui') s += ' Ask the user to confirm before commit_plan.';
   return s;
 }
 

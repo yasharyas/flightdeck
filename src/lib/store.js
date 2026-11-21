@@ -55,3 +55,7 @@ export async function allowPreflight(accountId, max = 20) {
   await kvs.set(k, r);
   return r.n <= max;
 }
+
+// dependent keys of the user's latest sample batch
+export const setLastSample = (accountId, keys) => kvs.set(`sample:${accountId}`, keys);
+export const getLastSample = async (accountId) => (await kvs.get(`sample:${accountId}`)) || null;
