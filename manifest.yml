@@ -26,49 +26,96 @@ modules:
       name: Preflight a bulk change
       function: preflight
       actionVerb: GET
-      description: >-
-        Always call this before changing more than one Jira issue. Computes, without writing anything, what a bulk
-        change would do: issues and story points leaving the active sprint, saved filters that lose issues, blocker
-        links that would break, transitions the workflow does not allow, and a 0 to 100 risk score with named
-        factors. Returns a planId to pass to commit_plan.
+      description: "Call before changing more than one Jira issue. Writes nothing. Reports sprint, filter, blocker and workflow impact and a 0 to 100 risk score with named factors. Returns a planId for commit_plan."
       inputs:
-        jql: { title: JQL, type: string, required: false, description: JQL selecting the issues (max 200). Use this or issueKeys. }
-        issueKeys: { title: Issue keys, type: string, required: false, description: Comma-separated issue keys, e.g. AUTH-1,AUTH-7 }
-        transition: { title: Target status, type: string, required: false, description: Status name to move the issues to, e.g. Done }
-        assignee: { title: Assignee, type: string, required: false, description: Atlassian accountId, or "none" to unassign }
-        labelsAdd: { title: Labels to add, type: string, required: false, description: Comma-separated labels }
-        labelsRemove: { title: Labels to remove, type: string, required: false, description: Comma-separated labels }
-        sprintId: { title: Sprint id, type: integer, required: false, description: Move to this sprint id; 0 removes from sprint }
-        parent: { title: Parent key, type: string, required: false, description: New parent issue key, or "none" }
-        priority: { title: Priority, type: string, required: false, description: Priority name, e.g. High }
+        jql:
+          title: JQL
+          type: string
+          required: false
+          description: "JQL selecting the issues, max 200. Use this or issueKeys."
+        issueKeys:
+          title: Issue keys
+          type: string
+          required: false
+          description: "Comma-separated issue keys, for example AUTH-1,AUTH-7"
+        transition:
+          title: Target status
+          type: string
+          required: false
+          description: "Status name to move the issues to, for example Done"
+        assignee:
+          title: Assignee
+          type: string
+          required: false
+          description: "Atlassian accountId, or none to unassign"
+        labelsAdd:
+          title: Labels to add
+          type: string
+          required: false
+          description: "Comma-separated labels to add"
+        labelsRemove:
+          title: Labels to remove
+          type: string
+          required: false
+          description: "Comma-separated labels to remove"
+        sprintId:
+          title: Sprint id
+          type: integer
+          required: false
+          description: "Move to this sprint id; 0 removes from the sprint"
+        parent:
+          title: Parent key
+          type: string
+          required: false
+          description: "New parent issue key, or none"
+        priority:
+          title: Priority
+          type: string
+          required: false
+          description: "Priority name, for example High"
     - key: commit_plan
       name: Commit a preflighted plan
       function: commit
       actionVerb: UPDATE
-      description: >-
-        Applies a plan returned by preflight_change. Refuses if any issue changed since the preflight, if the plan is
-        older than 24 hours, or if its risk is above the site threshold and no admin approved it. Snapshots every
-        touched field so revert_plan can undo it.
+      description: "Applies a plan from preflight_change. Refuses if issues changed since preflight, the plan is over 24 hours old, or risk is above the site threshold without admin approval. Snapshots touched fields for revert."
       inputs:
-        planId: { title: Plan id, type: string, required: true, description: planId from preflight_change }
+        planId:
+          title: Plan id
+          type: string
+          required: true
+          description: "planId from preflight_change"
     - key: revert_plan
       name: Revert a committed plan
       function: revert
       actionVerb: UPDATE
-      description: >-
-        Undoes a committed plan. Restores each touched field to its value before the commit, but skips and reports any
-        field a person edited after the commit.
+      description: "Undoes a committed plan. Restores each touched field to its value before the commit, but skips and reports any field a person edited after the commit."
       inputs:
-        planId: { title: Plan id, type: string, required: true, description: planId of a committed plan }
-        issueKeys: { title: Issue keys, type: string, required: false, description: Optional comma-separated subset to revert }
+        planId:
+          title: Plan id
+          type: string
+          required: true
+          description: "planId of a committed plan"
+        issueKeys:
+          title: Issue keys
+          type: string
+          required: false
+          description: "Optional comma-separated subset of issue keys to revert"
     - key: list_journal
       name: List the change journal
       function: listJournal
       actionVerb: GET
-      description: Lists recent plans (who, which client, how many issues, risk, status), newest first.
+      description: "Lists recent plans, newest first: who, which client, how many issues, risk and status."
       inputs:
-        since: { title: Since, type: string, required: false, description: ISO date; default 7 days ago }
-        limit: { title: Limit, type: integer, required: false, description: Max plans, default 20 }
+        since:
+          title: Since
+          type: string
+          required: false
+          description: "ISO date; default 7 days ago"
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: "Max plans, default 20"
   jira:globalPage:
     - key: flightdeck-page
       title: Flightdeck
@@ -92,7 +139,7 @@ resources:
   - key: agent-prompt
     path: src/prompts
 app:
-  id: ari:cloud:ecosystem::app/REPLACE-WITH-forge-register
+  id: ari:cloud:ecosystem::app/48073e09-1cc5-493e-b489-aaaf723b9712
   runtime:
     name: nodejs24.x
     memoryMB: 256
