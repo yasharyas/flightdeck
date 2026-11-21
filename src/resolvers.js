@@ -1,4 +1,5 @@
-import Resolver from '@forge/resolver';
+import * as R from '@forge/resolver';
+const Resolver = R.default?.default ?? R.default;
 import { preflight } from './actions/preflight.js';
 import { commit } from './actions/commit.js';
 import { revert } from './actions/revert.js';

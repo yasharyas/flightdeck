@@ -23,9 +23,9 @@ export async function createSample({ projectKey } = {}, ctx = {}) {
   }
 }
 
-// Dry-run closing every sample issue: shows sprint, blocker and filter factors on a cold install.
+// Dry-run closing the dependent sample issues while their blockers stay open: shows sprint, blocker and filter factors on a cold install.
 export async function runSamplePreflight({ projectKey } = {}, ctx = {}) {
   if (projectKey && !PROJECT.test(String(projectKey))) return err('BAD_INPUT', 'projectKey must be a Jira project key such as DEMO.');
-  const jql = `labels = ${SAMPLE_LABEL} AND reporter = currentUser()` + (projectKey ? ` AND project = ${projectKey}` : '');
+  const jql = `labels = ${SAMPLE_LABEL}-dependent AND reporter = currentUser()` + (projectKey ? ` AND project = ${projectKey}` : '');
   return preflight({ jql, transition: 'Done' }, { ...ctx, client: 'ui' });
 }

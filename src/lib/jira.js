@@ -1,6 +1,8 @@
 // Jira REST access. Every call runs as the calling user (asUser), never as the app.
 // Never logs field values; errors carry only the HTTP status.
-import api, { route } from '@forge/api';
+import * as F from '@forge/api';
+const api = F.default?.asUser ? F.default : F;
+const { route } = F;
 
 // Names are written by any Jira user and reach agents: strip control characters, cap length.
 export const clean = (n) => String(n ?? "").replace(/[\x00-\x1F\x7F]/g, " ").slice(0, 80);
@@ -78,7 +80,7 @@ export async function searchIssues(target, max = 200) {
 
 export async function getTransitions(key) {
   const r = await go(route`/rest/api/3/issue/${key}/transitions`);
-  return (r.transitions || []).map((t) => ({ id: t.id, to: t.to?.name }));
+  return (r.transitions || []).map((t) => ({ id: t.id, to: t.to?.name, category: t.to?.statusCategory?.key }));
 }
 
 export async function getFilters() {
@@ -146,8 +148,8 @@ export async function createSampleIssues(projectKey) {
   const type = types.find((t) => /^task$/i.test(t.name)) || types[0];
   if (!type) throw Object.assign(new Error('No usable issue type'), { status: 400 });
   const r = await go(route`/rest/api/3/issue/bulk`, 'POST', {
-    issueUpdates: SAMPLE.map(([summary]) => ({
-      fields: { project: { key: projectKey }, summary: `Flightdeck sample: ${summary}`, issuetype: { id: type.id }, labels: [SAMPLE_LABEL] },
+    issueUpdates: SAMPLE.map(([summary], i) => ({
+      fields: { project: { key: projectKey }, summary: `Flightdeck sample: ${summary}`, issuetype: { id: type.id }, labels: LINKS.some(([, b]) => b === i) ? [SAMPLE_LABEL, `${SAMPLE_LABEL}-dependent`] : [SAMPLE_LABEL] },
     })),
   });
   const keys = (r.issues || []).map((i) => i.key);
@@ -156,7 +158,7 @@ export async function createSampleIssues(projectKey) {
   for (const [a, b] of LINKS) {
     if (!keys[a] || !keys[b]) continue;
     try {
-      await go(route`/rest/api/3/issueLink`, 'POST', { type: { name: 'Blocks' }, inwardIssue: { key: keys[b] }, outwardIssue: { key: keys[a] } });
+      await go(route`/rest/api/3/issueLink`, 'POST', { type: { name: 'Blocks' }, inwardIssue: { key: keys[a] }, outwardIssue: { key: keys[b] } });
       linked++;
     } catch { /* link type missing on this site: skip */ }
   }

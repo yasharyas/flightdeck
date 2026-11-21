@@ -59,16 +59,16 @@ export async function revert({ planId, issueKeys } = {}, ctx = {}) {
     }
     if (status) {
       try {
-        const t = (await getTransitions(k)).find((x) => String(x.to).toLowerCase() === status.toLowerCase());
-        if (!t) skipped.push({ key: k, field: 'status', reason: `Workflow has no transition back to ${status}` });
-        else await transitionIssue(k, t.id);
+        const end = await walkBack(k, status, b.statusCategory);
+        if (!end) skipped.push({ key: k, field: 'status', reason: `Workflow has no path back to ${status}` });
+        else if (end.toLowerCase() !== status.toLowerCase()) skipped.push({ key: k, field: 'status', reason: `No path back to ${status}; moved to ${end}, the closest status of the same kind` });
       } catch (e) { fail('status', e); }
     }
     if (sprint && ok1('sprint')) {
       const id = b.activeSprintId || 0;
       sprintMoves.set(id, [...(sprintMoves.get(id) || []), k]);
     }
-    restored.push(k);
+    if (!skipped.some((s) => s.key === k)) restored.push(k);
   });
 
   for (const [id, keys] of sprintMoves) {
@@ -91,4 +91,22 @@ export async function revert({ planId, issueKeys } = {}, ctx = {}) {
     summary: `Reverted ${fully.length} of ${want.length} issues.` +
       (skipped.length ? ` Skipped ${skipped.length} fields a person changed since the commit or that could not be restored.` : ''),
   });
+}
+
+// Walk the workflow back to a status in up to 3 transitions, only through statuses of the same category
+// (for example Done -> Reopened -> Open). Returns the status reached, or null if no such step exists.
+async function walkBack(key, target, category) {
+  const want = target.toLowerCase();
+  const seen = new Set();
+  let at = null;
+  for (let hop = 0; hop < 3; hop++) {
+    const ts = (await getTransitions(key)).filter((t) => t.to && !seen.has(t.to.toLowerCase()));
+    const t = ts.find((x) => x.to.toLowerCase() === want) || ts.find((x) => x.category && x.category === category);
+    if (!t) break;
+    await transitionIssue(key, t.id);
+    at = t.to;
+    if (at.toLowerCase() === want) break;
+    seen.add(at.toLowerCase());
+  }
+  return at;
 }
