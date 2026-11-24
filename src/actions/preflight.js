@@ -120,7 +120,7 @@ export async function preflight(payload = {}, ctx = {}) {
       for (const k of t.keys.filter((x) => !(x in before))) impact.invalid.push({ key: k, reason: 'Not found or not visible to you; excluded from the plan' });
     }
     const plan = {
-      id: randomUUID(), createdAt: new Date().toISOString(), createdBy: accountId, client: ctx.client || 'rovo',
+      id: randomUUID(), createdAt: new Date().toISOString(), createdBy: accountId, client: ctx.client || 'agent',
       change, keys, before, impact,
       status: impact.risk.score > guardrails.riskThreshold || keys.length > guardrails.maxIssues ? 'blocked' : 'planned',
     };

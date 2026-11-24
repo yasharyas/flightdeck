@@ -31,7 +31,7 @@
  */
 
 /**
- * @typedef {{ id: string, createdAt: string, createdBy: string, client: 'rovo'|'mcp'|'ui', change: Change,
+ * @typedef {{ id: string, createdAt: string, createdBy: string, client: 'agent'|'ui', change: Change,
  *   keys: string[], before: Object<string, IssueSnap>, impact: Impact,
  *   status: 'planned'|'blocked'|'approved'|'committed'|'reverted'|'partial'|'expired',
  *   committedAt?: string, after?: Object<string, Object<string, any>>,
