@@ -148,10 +148,32 @@ const SAMPLE = [
 ];
 const LINKS = [[0, 1], [1, 2], [3, 4], [7, 8], [6, 11]];
 
-// First project the user can create issues in.
+// Best project for the samples: a software project with an active sprint, else any software project, else the first
+// one the user can create issues in. Service desk workflows often cannot go back from Done, so they come last.
 export async function defaultProject() {
+  const soft = (await go(route`/rest/api/3/project/search?action=create&typeKey=software&maxResults=10`)).values || [];
+  const active = await Promise.all(soft.map(async (p) => {
+    try {
+      return await activeSprint(p.key);
+    } catch {
+      return null;
+    }
+  }));
+  const pick = soft[active.findIndex(Boolean)] || soft[0];
+  if (pick) return pick.key;
   const r = await go(route`/rest/api/3/project/search?action=create&maxResults=1`);
   return r.values?.[0]?.key;
+}
+
+async function activeSprint(projectKey) {
+  const boards = await go(route`/rest/agile/1.0/board?projectKeyOrId=${projectKey}&maxResults=5`);
+  for (const b of boards.values || []) {
+    try {
+      const sp = await go(route`/rest/agile/1.0/board/${b.id}/sprint?state=active&maxResults=1`);
+      if (sp.values?.[0]) return sp.values[0];
+    } catch { /* kanban boards have no sprints: try the next board */ }
+  }
+  return null;
 }
 
 export async function createSampleIssues(projectKey) {
@@ -181,11 +203,8 @@ export async function createSampleIssues(projectKey) {
   }
   let sprint = null;
   try { // best effort: put the first 8 into the project's active sprint so the sprint factor lights up
-    const boards = await go(route`/rest/agile/1.0/board?projectKeyOrId=${projectKey}&maxResults=5`);
-    for (const b of boards.values || []) {
-      const sp = await go(route`/rest/agile/1.0/board/${b.id}/sprint?state=active&maxResults=1`);
-      if (sp.values?.[0]) { await moveToSprint(sp.values[0].id, keys.slice(0, 8)); sprint = sp.values[0].name; break; }
-    }
+    const sp = await activeSprint(projectKey);
+    if (sp) { await moveToSprint(sp.id, keys.slice(0, 8)); sprint = sp.name; }
   } catch { /* kanban or no scope */ }
   const dependents = keys.filter((_, i) => LINKS.some(([, b]) => b === i));
   return { keys, dependents, linked, sprint };

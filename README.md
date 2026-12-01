@@ -33,7 +33,7 @@ You need to be able to install apps on the site. After install, Flightdeck appea
 ## Judge quick start (under 2 minutes)
 
 1. Open Jira, then Apps, then Flightdeck.
-2. In the Samples card, leave the project key empty (or type one) and click **Create sample issues**. This creates 12 labelled issues in a project you can write to, links five of them as blockers, and, if the project has an active sprint, adds 8 of them to it. Delete them or take them out of the sprint afterwards. The sample preflight only looks at sample issues you reported.
+2. In the Samples card, leave the project key empty (Flightdeck picks a software project, with an active sprint if there is one) and click **Create sample issues**. This creates 12 labelled issues there, links five of them as blockers, and, if the project has an active sprint, adds 8 of them to it. Delete them or take them out of the sprint afterwards. The sample preflight only looks at sample issues you reported.
 3. Click **Run sample preflight**. Read the impact report: the risk factors show how each part of the risk score was built, with points and detail lines.
 4. Open the plan from the journal. Review the before and after diff.
 5. Commit the plan. If its risk is above the threshold, the commit is refused until an admin approves it in the same page (risk strictly above the threshold). This is the guardrail working, not a fault.

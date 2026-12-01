@@ -243,7 +243,7 @@ function Samples({ onSample, onCreate, busy, note }) {
         <Heading size="small">Samples</Heading>
         <Text>Create 12 labelled sample issues in a project, then dry-run closing them. Creating them adds real issues and links, and if the project has an active sprint it puts 8 of them in that sprint. Delete them or take them out of the sprint when you are done. The preflight itself writes nothing.</Text>
         <Stack space="space.050">
-          <Label labelFor="s-proj">Project key (leave empty to use the first project you can create issues in)</Label>
+          <Label labelFor="s-proj">Project key (leave empty to use a software project, with an active sprint if there is one)</Label>
           <Textfield id="s-proj" value={project} onChange={(e) => setProject(e.target.value)} />
         </Stack>
         {note ? <SectionMessage appearance="success"><Text>{note}</Text></SectionMessage> : null}
