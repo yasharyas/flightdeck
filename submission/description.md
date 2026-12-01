@@ -6,7 +6,7 @@ Every line below must stay true of the deployed app. Verified live on 24 Nov 202
 A dry run, a flight recorder and an undo button for AI agents that write to Jira.
 
 ## Inspiration
-Teams are switching on the Atlassian MCP server and letting Claude, Cursor and Rovo tidy backlogs. Plain write tools do exactly what they are told. Nobody sees, before it happens, that a bulk close pulls a dozen issues out of the active sprint, empties a saved filter or closes a blocker while its dependent stays open. Afterwards there is no single answer to "what did the agent change, and can we undo it?".
+Teams are switching on the Atlassian MCP server and letting Claude, Cursor and Rovo tidy backlogs. Plain write tools do exactly what they are told. Nobody sees, before it happens, that a bulk change pulls a dozen issues out of the active sprint, empties a saved filter or closes an issue while its blocker is still open. Afterwards there is no single answer to "what did the agent change, and can we undo it?".
 
 ## What it does
 Flightdeck gives agents a governed write path for bulk Jira changes, in three steps.

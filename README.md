@@ -82,6 +82,8 @@ All Jira calls run as the calling user (`asUser`). Flightdeck never writes as th
 | `write:jira-work` | Update fields and transition issues on commit and revert; create sample issues |
 | `read:jira-user` | Resolve assignee account ids |
 | `read:board-scope:jira-software` | Find boards for sprint lookup |
+| `write:board-scope:jira-software` | Move issues to the backlog when a plan takes them out of a sprint |
+| `read:project:jira` | List the boards of a project (required by the board API) |
 | `read:sprint:jira-software` | Read sprint name and state to detect issues leaving an active sprint |
 | `write:sprint:jira-software` | Move issues between sprints when a plan changes the sprint |
 | `storage:app` | Store plans, the journal and guardrail settings in Forge storage |

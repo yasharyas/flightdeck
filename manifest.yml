@@ -149,6 +149,8 @@ permissions:
     - write:jira-work
     - read:jira-user
     - read:board-scope:jira-software
+    - write:board-scope:jira-software
+    - read:project:jira
     - read:sprint:jira-software
     - write:sprint:jira-software
     - storage:app
